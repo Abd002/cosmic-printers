@@ -49,7 +49,10 @@ ATTR name marker-colors "#000000","#00FFFF","#FF00FF","#FFFF00"
 ATTR integer marker-levels 70,50,30,10
 ATTR keyword marker-types toner,toner,toner,toner
 EOF
-    start_one "$supply_port" "$supply_printer" -r off -a "$state_dir/supplies.attrs"
+    # Named localhost: CUPS 2.4.7 sends "Host: localhost" to a loopback printer
+    # even for a 127.0.0.1 URI, and since libcups 3.0.5 ippeveprinter refuses that
+    # Host: unless it is also the printer's own name.
+    start_one "$supply_port" "$supply_printer" -n localhost -r off -a "$state_dir/supplies.attrs"
 }
 
 # lpadmin needs a scheduler admin, which a member of lpadmin already is.
@@ -67,20 +70,57 @@ wait_ready() {
         echo "Found $name"
     done
 
+    # The supply printer does not advertise itself, so it is asked directly.
+    # Not ipptool's own get-printer-attributes.test: it expects defaults an
+    # attributes file leaves out, such as media-col-default.
+    supply_uri="ipp://127.0.0.1:$supply_port/ipp/print"
+    cat >"$state_dir/supplies.test" <<'EOF'
+{
+    OPERATION Get-Printer-Attributes
+    GROUP operation-attributes-tag
+    ATTR charset attributes-charset utf-8
+    ATTR naturalLanguage attributes-natural-language en
+    ATTR uri printer-uri $uri
+    ATTR keyword requested-attributes marker-levels
+    STATUS successful-ok
+    EXPECT marker-levels
+}
+EOF
+    tries=0
+    until ipptool -q "$supply_uri" "$state_dir/supplies.test" 2>/dev/null; do
+        tries=$((tries + 1))
+        [ "$tries" -lt 30 ] || supply_failed "$supply_printer never answered on port $supply_port"
+        sleep 1
+    done
+    echo "Found $supply_printer"
+
     # A queue only has its printer's supplies once a job has been sent through it.
-    cups_admin -p "$supply_queue" -E -v "ipp://localhost:$supply_port/ipp/print" \
-        -m drv:///sample.drv/generic.ppd
+    cups_admin -p "$supply_queue" -E -v "$supply_uri" -m drv:///sample.drv/generic.ppd
     lp -d "$supply_queue" /usr/share/cups/data/default-testpage.pdf >/dev/null
     tries=0
     until lpoptions -p "$supply_queue" | grep -q marker-levels; do
         tries=$((tries + 1))
-        [ "$tries" -lt 30 ] || {
-            echo "$supply_queue never got its printer's supplies" >&2
-            exit 1
-        }
+        [ "$tries" -lt 30 ] || supply_failed "$supply_queue never got its printer's supplies"
         sleep 1
     done
     echo "Found the supplies of $supply_queue"
+}
+
+# What is needed to tell a fixture that stopped answering from a queue that never ran its job.
+supply_failed() {
+    echo "$1" >&2
+    echo "--- the queue" >&2
+    lpstat -l -p "$supply_queue" >&2 || true
+    lpstat -W all -o "$supply_queue" >&2 || true
+    echo "--- $supply_printer" >&2
+    tail -n 50 "$state_dir/$supply_port.log" >&2 || true
+    echo "--- the scheduler" >&2
+    if [ -e /var/log/cups/error_log ]; then
+        $SUDO tail -n 100 /var/log/cups/error_log >&2 || true
+    else
+        $SUDO journalctl -u cups --no-pager -n 100 >&2 || true
+    fi
+    exit 1
 }
 
 # Only what this started; other fixtures are usually running beside it.
