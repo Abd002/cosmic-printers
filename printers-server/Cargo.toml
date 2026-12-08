@@ -6,7 +6,7 @@ edition = "2024"
 [dependencies]
 tokio = { version = "1", features = ["sync", "rt", "macros", "net", "time"] }
 cosmic-settings-printers-core = { path = "../printers-core" }
-cups_rs = { git = "https://github.com/OpenPrinting/cups-rs.git", branch = "main" }
+cups_rs = { git = "https://github.com/OpenPrinting/cups-rs.git", branch = "main", features = ["force-cups3"] }
 futures-util = "0.3"
 notify-rust = "4.11.7"
 percent-encoding = "2"
