@@ -151,7 +151,7 @@ fn printer_uri_from_parts(
 
 /// Returns the scheme to reach a printer advertised under `uri` on.
 fn request_scheme(uri: &str) -> &'static str {
-    if uri.starts_with("ipps") {
+    if uri.starts_with("ipps") || uri.contains("._ipps._tcp") {
         "ipps"
     } else {
         "ipp"
@@ -189,7 +189,16 @@ fn connect_to_device(
     }
     connection.set_timeout(DEVICE_SILENCE_TIMEOUT_SECONDS);
 
-    Ok((device_uri, connection))
+    Ok((ipp_uri(&device_uri), connection))
+}
+
+/// Returns the IPP form of a `dnssd://` URI, which is how CUPS 2.4.x work
+fn ipp_uri(device_uri: &str) -> String {
+    let Some(service) = device_uri.strip_prefix("dnssd://") else {
+        return device_uri.to_string();
+    };
+    let service = service.split('?').next().unwrap_or(service);
+    format!("{}://{service}", request_scheme(device_uri))
 }
 
 fn apply_connection_endpoint(printer: &mut PrinterEntry, connection: &HttpConnection) {
@@ -268,7 +277,7 @@ fn attr_values(name: &str, attr: cups_rs::IppAttribute) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{printer_uri_from_parts, request_scheme};
+    use super::{ipp_uri, printer_uri_from_parts, request_scheme};
 
     #[test]
     fn a_dns_sd_service_uri_gains_the_printer_it_resolved_to() {
@@ -314,6 +323,22 @@ mod tests {
     fn a_secure_advertisement_keeps_its_scheme() {
         assert_eq!(request_scheme("ipps://Acme._ipps._tcp.local/"), "ipps");
         assert_eq!(request_scheme("ipp://Acme._ipp._tcp.local/"), "ipp");
-        assert_eq!(request_scheme("dnssd://Acme._ipps._tcp.local/"), "ipp");
+        assert_eq!(request_scheme("dnssd://Acme._ipps._tcp.local/"), "ipps");
+    }
+
+    #[test]
+    fn a_service_uri_becomes_an_ipp_one() {
+        assert_eq!(
+            ipp_uri("dnssd://Acme._ipps._tcp.local/?uuid=1234"),
+            "ipps://Acme._ipps._tcp.local/"
+        );
+        assert_eq!(
+            ipp_uri("dnssd://Acme._ipp._tcp.local/"),
+            "ipp://Acme._ipp._tcp.local/"
+        );
+        assert_eq!(
+            ipp_uri("ipps://acme.local:631/ipp/print"),
+            "ipps://acme.local:631/ipp/print"
+        );
     }
 }
