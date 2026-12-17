@@ -3,6 +3,9 @@ use cups_rs::{Destination, PrinterState as CupsPrinterState};
 
 use crate::ipp::{is_local_scheduler_uri, parse_uri_endpoint};
 
+const PRINTER_FAX: u32 = 0x0004_0000;
+const PRINTER_DISCOVERED: u32 = 0x0100_0000;
+
 /// Converts a cups-rs destination into the type exposed by the printer API.
 pub(in crate::cups) fn destination_to_printer_entry(mut destination: Destination) -> PrinterEntry {
     let queue_status = destination.state().to_string();
@@ -75,7 +78,7 @@ pub(super) fn refresh_printer_function(printer: &mut PrinterEntry) {
     let faxes = printer
         .option("printer-type")
         .and_then(|printer_type| printer_type.parse::<u32>().ok())
-        .is_some_and(|printer_type| printer_type & cups_rs::PRINTER_FAX != 0);
+        .is_some_and(|printer_type| printer_type & PRINTER_FAX != 0);
 
     printer.set_option("queue-function", if faxes { "fax" } else { "print" });
 }
@@ -85,7 +88,7 @@ pub(super) fn is_discovered(printer: &PrinterEntry) -> bool {
     printer
         .option("printer-type")
         .and_then(|printer_type| printer_type.parse::<u32>().ok())
-        .is_some_and(|printer_type| printer_type & cups_rs::PRINTER_DISCOVERED != 0)
+        .is_some_and(|printer_type| printer_type & PRINTER_DISCOVERED != 0)
 }
 
 /// Recomputes the endpoint after URI attributes are merged.
@@ -460,6 +463,14 @@ mod tests {
         // 83886108 is MFP | DISCOVERED | DUPLEX | COLOR | BW: multi-function, but the
         // queue itself still prints.
         assert!(!with_printer_type(Some("83886108")).is_fax());
+    }
+
+    #[test]
+    fn the_discovered_bit_marks_a_printer_without_a_queue() {
+        // 16781332 is what CUPS 2.4 reports for a discovered printer, 4 for a queue.
+        assert!(is_discovered(&with_printer_type(Some("16781332"))));
+        // 12 is COLOR | BW: a colour queue, which is not discovered.
+        assert!(!is_discovered(&with_printer_type(Some("12"))));
     }
 
     #[test]
