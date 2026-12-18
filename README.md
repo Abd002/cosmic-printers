@@ -2,7 +2,7 @@
 
 Printer support for COSMIC. It provides reusable printer crates, the COSMIC Settings printer page, and a standalone application.
 
-The project uses IPP through `libcups3`.
+The project uses IPP through CUPS 2.4 (`libcups2`) or CUPS 3 (`libcups3`).
 
 ## Crates
 
@@ -50,7 +50,17 @@ sudo apt-get install -y \
   zlib1g-dev
 ```
 
-Requires `libcups3` from OpenPrinting/libcups:
+Then install one of the two CUPS versions.
+
+### CUPS 2.4
+
+```sh
+sudo apt-get install -y libcups2-dev libgnutls28-dev
+```
+
+### CUPS 3
+
+Build `libcups3` from OpenPrinting/libcups:
 
 ```sh
 git clone --recurse-submodules https://github.com/OpenPrinting/libcups.git
