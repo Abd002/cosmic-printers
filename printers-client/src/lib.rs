@@ -66,13 +66,13 @@ pub async fn connect() -> ClientResult<Client> {
 }
 
 pub struct Client {
-    conn: Connection<zlink::unix::Stream>,
+    conn: Connection<zlink::tokio::unix::Stream>,
 }
 
 impl Client {
     pub async fn connect() -> ClientResult<Self> {
         let path = socket_path()?;
-        let conn = zlink::unix::connect(path)
+        let conn = zlink::tokio::unix::connect(path)
             .await
             .map_err(ClientError::Transport)?;
 
