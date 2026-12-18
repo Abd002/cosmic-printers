@@ -5,9 +5,9 @@ use cosmic_settings_printers_core::{
     PrinterApplication, PrinterApplicationCapabilities, PrinterApplicationId,
     PrinterApplicationState,
 };
-use cups_rs::DnssdResolveEvent;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
+use super::DnssdResolveEvent;
 use super::browse::ServiceKey;
 use crate::state::State;
 

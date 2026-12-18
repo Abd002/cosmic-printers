@@ -1032,11 +1032,13 @@ dependencies = [
  "nix",
  "notify-rust",
  "percent-encoding",
+ "pkg-config",
  "serde",
  "thiserror 2.0.18",
  "tokio",
  "tracing",
  "url",
+ "zbus",
  "zlink",
 ]
 

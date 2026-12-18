@@ -1,12 +1,10 @@
 //! The browse and resolve loop, and which kind of service each resolution is.
 
-use cups_rs::{Dnssd, DnssdBrowseEvent, DnssdServiceResolver};
-
 use std::collections::{HashMap, VecDeque};
 use std::sync::mpsc::{self, TryRecvError};
 use std::time::{Duration, Instant};
 
-use super::{applications, endpoints, normalize};
+use super::{Dnssd, DnssdBrowseEvent, DnssdServiceResolver, applications, endpoints, normalize};
 use crate::state::State;
 
 const SYSTEM_SERVICE_TYPES: &[&str] = &["_ipp-system._tcp", "_ipps-system._tcp"];
@@ -216,9 +214,9 @@ pub(super) fn run_system_service_browser(
         }
 
         while let Ok(message) = error_receiver.try_recv() {
-            tracing::warn!(message, "libcups DNS-SD error");
-            // Browsers do not survive the daemon going away and libcups does not
-            // rebuild them, so they go quiet for good unless discovery starts over.
+            tracing::warn!(message, "DNS-SD error");
+            // Browsers do not survive the daemon going away and nothing
+            // rebuilds them, so they go quiet for good unless discovery starts over.
             if message.contains("Avahi server crashed") {
                 return Err(cups_rs::Error::NetworkError(message));
             }

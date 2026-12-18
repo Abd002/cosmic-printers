@@ -6,7 +6,7 @@ edition = "2024"
 [dependencies]
 tokio = { version = "1", features = ["sync", "rt", "macros", "net", "time"] }
 cosmic-settings-printers-core = { path = "../printers-core" }
-cups_rs = { git = "https://github.com/OpenPrinting/cups-rs.git", branch = "main", features = ["force-cups3"] }
+cups_rs = { git = "https://github.com/OpenPrinting/cups-rs.git", branch = "main" }
 futures-util = "0.3"
 notify-rust = "4.11.7"
 percent-encoding = "2"
@@ -14,12 +14,16 @@ serde = { version = "1.0", features = ["derive"] }
 thiserror = "2"
 tracing = "0.1"
 url = "2"
+zbus = "5"
 nix = { version = "0.30", features = ["user"] }
 
 [dependencies.zlink]
 workspace = true
 default-features = false
 features = ["server", "service", "tokio", "tracing"]
+
+[build-dependencies]
+pkg-config = "0.3"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }

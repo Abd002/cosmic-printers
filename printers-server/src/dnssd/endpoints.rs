@@ -1,8 +1,7 @@
 //! What an `_ipp._tcp` or `_ipps._tcp` advertisement says about where a printer answers.
 //! The resolved address keeps mDNS-named pages reachable without `libnss-mdns`.
 
-use cups_rs::DnssdResolveEvent;
-
+use super::DnssdResolveEvent;
 use crate::state::{DnssdDeviceEndpoint, State};
 
 /// Returns whether a cached printer answers for the service.

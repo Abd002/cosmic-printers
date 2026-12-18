@@ -1,8 +1,15 @@
 //! DNS-SD discovery for Printer Applications and printer endpoints.
 
 mod applications;
+#[cfg(cups2)]
+mod avahi;
 mod browse;
 mod endpoints;
+
+#[cfg(cups2)]
+use avahi::{Dnssd, DnssdBrowseEvent, DnssdResolveEvent, DnssdServiceResolver};
+#[cfg(not(cups2))]
+use cups_rs::{Dnssd, DnssdBrowseEvent, DnssdResolveEvent, DnssdServiceResolver};
 
 use crate::state::State;
 
@@ -21,7 +28,7 @@ pub(crate) async fn start_printer_application_discovery(context: State) {
         loop {
             if let Err(error) = browse::run_system_service_browser(context.clone(), runtime.clone())
             {
-                tracing::warn!(error = %error, "libcups DNS-SD discovery failed");
+                tracing::warn!(error = %error, "DNS-SD discovery failed");
             }
             std::thread::sleep(DISCOVERY_RESTART_DELAY);
         }
