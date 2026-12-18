@@ -53,7 +53,7 @@ cmd_libcups() {
 }
 
 cmd_cups2() {
-    $SUDO apt-get install -y libcups2-dev libgnutls28-dev cups-ipp-utils ||
+    $SUDO apt-get install -y libcups2-dev cups-ipp-utils ||
         upstream_failed "installing CUPS 2"
 
     pkg-config --modversion cups || upstream_failed "cups is not on PKG_CONFIG_PATH"

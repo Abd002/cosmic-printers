@@ -55,7 +55,7 @@ Then install one of the two CUPS versions.
 ### CUPS 2.4
 
 ```sh
-sudo apt-get install -y libcups2-dev libgnutls28-dev
+sudo apt-get install -y libcups2-dev
 ```
 
 ### CUPS 3
