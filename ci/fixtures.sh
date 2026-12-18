@@ -32,7 +32,7 @@ start_one() {
 start() {
     mkdir -p "$pid_dir"
     command -v ippeveprinter >/dev/null || {
-        echo "ippeveprinter is required; install libcups3" >&2
+        echo "ippeveprinter is required; install cups-ipp-utils or libcups3" >&2
         exit 1
     }
 

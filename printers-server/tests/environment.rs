@@ -4,6 +4,7 @@
 
 use cosmic_settings_printers_core::{PrinterEntry, local_addresses};
 use cosmic_settings_printers_server::Server;
+use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 /// libcups replaces the spaces in an advertised name.
@@ -128,5 +129,43 @@ async fn a_queue_shows_the_supplies_its_printer_reports() {
     );
     for supply in &supplies {
         assert_eq!(supply.colors.len(), 1, "{supply:?}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs ippeveprinter, CUPS and Avahi"]
+async fn a_printer_that_stops_leaves_the_list() {
+    const LEAVING: &str = "CI_Leaving_Printer";
+    let mut leaving = Command::new("ippeveprinter")
+        .args(["-p", "8804", "CI Leaving Printer"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("starting ippeveprinter failed");
+
+    let server = Server::new();
+    server
+        .start_printer_application_discovery()
+        .await
+        .expect("starting discovery failed");
+    printers_until(&server, |printers| {
+        find(printers, LEAVING).is_some_and(|printer| printer.option("dnssd-port").is_some())
+    })
+    .await;
+
+    leaving.kill().expect("stopping ippeveprinter failed");
+    leaving.wait().expect("stopping ippeveprinter failed");
+
+    let deadline = Instant::now() + TIMEOUT;
+    loop {
+        let printers = server
+            .list_printers()
+            .await
+            .expect("listing printers failed");
+        if find(&printers, LEAVING).is_none() {
+            break;
+        }
+        assert!(Instant::now() < deadline, "{LEAVING} is still listed");
+        tokio::time::sleep(POLL).await;
     }
 }

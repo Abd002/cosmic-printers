@@ -25,7 +25,7 @@ jobs:
         run: cargo fmt --all -- --check
 
   test:
-    name: Build and test (${{ matrix.arch }})
+    name: Build and test (${{ matrix.arch }}, CUPS ${{ matrix.cups }})
     runs-on: ${{ matrix.runs-on }}
     timeout-minutes: 90
 
@@ -33,6 +33,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: [x86_64, aarch64]
+        cups: [2, 3]
         include:
           - arch: x86_64
             runs-on: ubuntu-24.04
@@ -45,7 +46,12 @@ jobs:
       - name: Install dependencies
         run: ci/ci-setup.sh deps
 
+      - name: Install CUPS 2
+        if: matrix.cups == 2
+        run: ci/ci-setup.sh cups2
+
       - name: Build CUPS 3
+        if: matrix.cups == 3
         run: ci/ci-setup.sh libcups "$LIBCUPS3_REF"
 
       - name: Start CUPS and Avahi
@@ -67,7 +73,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cosmic-printers-logs-${{ matrix.arch }}
+          name: cosmic-printers-logs-${{ matrix.arch }}-cups${{ matrix.cups }}
           path: |
             ~/.local/state/cosmic-printers-ci/*.log
             /var/log/cups/error_log
@@ -75,10 +81,15 @@ jobs:
 
   # The runner image already carries most of the dependencies.
   clean-machine:
-    name: Build on a clean machine
+    name: Build on a clean machine (CUPS ${{ matrix.cups }})
     runs-on: ubuntu-24.04
     container: ubuntu:24.04
     timeout-minutes: 90
+
+    strategy:
+      fail-fast: false
+      matrix:
+        cups: [2, 3]
 
     steps:
       - name: Bootstrap the container
@@ -91,7 +102,12 @@ jobs:
       - name: Install dependencies
         run: ci/ci-setup.sh deps
 
+      - name: Install CUPS 2
+        if: matrix.cups == 2
+        run: ci/ci-setup.sh cups2
+
       - name: Build CUPS 3
+        if: matrix.cups == 3
         run: ci/ci-setup.sh libcups "$LIBCUPS3_REF"
 
       - name: Set up Rust

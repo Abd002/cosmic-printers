@@ -52,6 +52,15 @@ cmd_libcups() {
     pkg-config --modversion cups3 || upstream_failed "cups3 is not on PKG_CONFIG_PATH"
 }
 
+cmd_cups2() {
+    $SUDO apt-get install -y libcups2-dev libgnutls28-dev cups-ipp-utils ||
+        upstream_failed "installing CUPS 2"
+
+    pkg-config --modversion cups || upstream_failed "cups is not on PKG_CONFIG_PATH"
+    # The build prefers CUPS 3, so this would test the wrong one.
+    ! pkg-config --exists cups3 || upstream_failed "CUPS 3 is installed as well"
+}
+
 cmd_services() {
     $SUDO systemctl start avahi-daemon || upstream_failed "starting avahi-daemon"
     $SUDO systemctl start cups || upstream_failed "starting cups"
@@ -73,10 +82,11 @@ cmd_test() {
 case "${1:-}" in
 deps) cmd_deps ;;
 libcups) cmd_libcups "${2:-master}" ;;
+cups2) cmd_cups2 ;;
 services) cmd_services ;;
 test) cmd_test ;;
 *)
-    echo "usage: $0 {deps|libcups [ref]|services|test}" >&2
+    echo "usage: $0 {deps|libcups [ref]|cups2|services|test}" >&2
     exit 1
     ;;
 esac
